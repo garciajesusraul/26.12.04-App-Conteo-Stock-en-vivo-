@@ -19,6 +19,12 @@ alter table public.registros
 -- ---------------------------------------------------------------------------
 alter table public.registros drop constraint if exists chk_ubicacion;
 
+-- La tabla tambien tiene un candado viejo en la columna sector que solo deja
+-- A-E y ESCOBILLAS: hay que sacarlo para que entre la F.
+alter table public.registros drop constraint if exists registros_sector_check;
+alter table public.registros add constraint registros_sector_check
+  check (sector in ('A', 'B', 'C', 'D', 'E', 'F', 'ESCOBILLAS'));
+
 alter table public.registros add constraint chk_ubicacion check (
      (sector in ('A','B','C','D','E','F')
         and columna is not null and columna between 0 and 15

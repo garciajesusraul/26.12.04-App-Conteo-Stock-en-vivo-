@@ -130,7 +130,8 @@ Rama `main`. Commits recientes:
   - El guardado sin internet también guarda la línea.
   - Victoria y Victoria 2 no aparecen en la lista de usuarios que cargan.
 - **Falta (Fase 4 y 5):** pantalla grande de PC (CARGA EN VIVO + ARTÍCULOS SUMADOS) y que Victoria / Victoria 2 entren directo ahí.
-- **Pendiente inmediato:** correr `10-variante-schema.sql` en Supabase antes de probar la carga nueva.
+- **Pendiente inmediato:** `10-variante-schema.sql` YA SE CORRIÓ (verificado: `columna_linea = 1`, `usuarios_victoria = 2`). Falta correr **`10b-arreglo-sector.sql`**: la tabla tenía otro candado viejo (`registros_sector_check`) que no deja entrar al sector F y el guardado con F daba error `23514`. Después, probar la carga nueva.
+- **Instrucciones para seguir en otra PC:** `SEGUIR-ACA.md` (paso a paso de todo lo que falta).
 
 04/12/2026 · RAUL26 — **Plan de la variante "en vivo" + arreglo de la pantalla de entrada.**
 
