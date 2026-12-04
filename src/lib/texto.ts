@@ -18,14 +18,31 @@ export function normalizarCodigo(txt: string): string {
 
 export const claveCodigo = (txt: string) => normalizarCodigo(txt).replace(/ /g, '');
 
-export function ubicacionTexto(r: { sector: string; columna: number | null; fila: number | null; casillero: number | null; posicion: string | null }): string {
+/** Dos dígitos: 3 -> "03". */
+export const dosDigitos = (n: number | null | undefined) =>
+  n === null || n === undefined || Number.isNaN(Number(n)) ? '--' : String(n).padStart(2, '0');
+
+/** Industria según la línea: 1 = original (IJ), 2 = alternativa (AL). */
+export const industriaDeLinea = (linea: number | null | undefined) => (Number(linea) === 2 ? 'AL' : 'IJ');
+
+/** Texto corto de la ubicación: "B-03-07". Las ubicaciones viejas se muestran como antes. */
+export function ubicacionTexto(r: {
+  sector: string;
+  columna: number | null;
+  fila: number | null;
+  casillero: number | null;
+  posicion: string | null;
+}): string {
   if (r.sector === 'ESCOBILLAS') {
-    return `SECTOR ESCOBILLAS · ${r.posicion ?? '-'}`;
+    return `ESCOBILLAS${r.posicion ? ' · ' + r.posicion : ''}`;
   }
-  if (r.sector === 'E') {
-    return `SECTOR E (CLIPS) · FILA ${r.fila} · CASILLERO ${r.casillero}`;
+  if (r.sector === 'E' && r.casillero !== null) {
+    return `E · FILA ${r.fila ?? '-'} · CASILLERO ${r.casillero}`;
   }
-  return `SECTOR ${r.sector} · COL ${r.columna} · FILA ${r.fila} · ${r.posicion ?? '-'}`;
+  if (r.columna === null || r.fila === null) {
+    return `SECTOR ${r.sector}`;
+  }
+  return `${r.sector}-${dosDigitos(r.columna)}-${dosDigitos(r.fila)}`;
 }
 
 /**

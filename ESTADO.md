@@ -118,6 +118,20 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+04/12/2026 · RAUL26 — **VARIANTE "EN VIVO" (esta carpeta).** Esta carpeta es la copia para la versión nueva, con su propio repo (`26.12.04-App-Conteo-Stock-en-vivo-`). La app de siempre sigue en su carpeta y no se toca.
+
+- **Plan:** `PLAN-VARIANTE.md` (las 5 fases).
+- **Hecho (Fase 2 y 3):**
+  - Migración escrita en `10-variante-schema.sql`: columna `linea` (1/2), grilla A–F / columna 0–15 / fila 0–15, `fn_guardar_conteo` con `p_linea` y usuarios Victoria / Victoria 2. **Falta correrla en Supabase (SQL Editor).**
+  - Pantalla CARGA: se sacaron los botones I / C / D, el casillero y Escobillas; ahora hay un desplegable **LÍNEA 1 (Original IJ) / LÍNEA 2 (Alternativa AL)**, sectores A–F y columna/fila del 00 al 15.
+  - `EditorRegistro` (EDITAR en VER): misma grilla y línea.
+  - `AvisoDuplicado`: muestra la línea.
+  - Excel: columnas nuevas **LINEA** e **INDUSTRIA**; la ubicación sale como `B-03-07`.
+  - El guardado sin internet también guarda la línea.
+  - Victoria y Victoria 2 no aparecen en la lista de usuarios que cargan.
+- **Falta (Fase 4 y 5):** pantalla grande de PC (CARGA EN VIVO + ARTÍCULOS SUMADOS) y que Victoria / Victoria 2 entren directo ahí.
+- **Pendiente inmediato:** correr `10-variante-schema.sql` en Supabase antes de probar la carga nueva.
+
 04/12/2026 · RAUL26 — **Plan de la variante "en vivo" + arreglo de la pantalla de entrada.**
 
 - **Plan guardado y pusheado:** `PLAN-VARIANTE.md` (commit `1ca9b27`). Es la variante para Victoria y Victoria 2: pantalla grande de PC con CARGA EN VIVO y ARTÍCULOS SUMADOS, LÍNEA 1/2 en lugar de I/C/D, grilla A–F / 0–15, misma base de Supabase y carpeta/repo nuevos (`26.12.04 App Conteo Stock (en vivo)`). El plan completo también está en `C:\Users\Usuario\.opencode\plan\PLAN-VARIANTE-EN-VIVO.md`.

@@ -24,14 +24,15 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
   const [sector, setSector] = useState<Registro['sector']>('A');
   const [columna, setColumna] = useState<number | null>(null);
   const [fila, setFila] = useState<number | null>(null);
-  const [casillero, setCasillero] = useState<number | null>(null);
-  const [posicion, setPosicion] = useState<Registro['posicion']>(null);
+  const [linea, setLinea] = useState<1 | 2>(1);
   const [cantidad, setCantidad] = useState(1);
   const [descripcionManual, setDescripcionManual] = useState('');
 
   const inputFotosRef = useRef<HTMLInputElement>(null);
 
-  const sectores: Registro['sector'][] = ['A', 'B', 'C', 'D', 'E', 'ESCOBILLAS'];
+  const sectores: Array<'A' | 'B' | 'C' | 'D' | 'E' | 'F'> = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const numeros = Array.from({ length: 16 }, (_, i: number) => i);
+  const dos = (n: number) => String(n).padStart(2, '0');
 
   useEffect(() => {
     let montado = true;
@@ -44,8 +45,7 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
           setSector(r.sector);
           setColumna(r.columna);
           setFila(r.fila);
-          setCasillero(r.casillero);
-          setPosicion(r.posicion);
+          setLinea(r.linea === 2 ? 2 : 1);
           setCantidad(r.cantidad);
           setDescripcionManual(r.descripcion_manual ?? '');
         }
@@ -64,8 +64,6 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
   if (!abierto) return null;
 
   const esVacio = registro?.es_vacio;
-  const mostrarColumnaFila = sector !== 'ESCOBILLAS' && sector !== 'E';
-  const mostrarICD = sector !== 'E';
 
   const guardarCambios = async () => {
     setGuardando(true);
@@ -80,10 +78,11 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
 
       await actualizarRegistro(registroId, {
         sector,
-        columna: mostrarColumnaFila ? columna : null,
-        fila: mostrarColumnaFila ? fila : null,
-        casillero: sector === 'E' ? casillero : null,
-        posicion: mostrarICD ? posicion : null,
+        columna,
+        fila,
+        casillero: null,
+        posicion: null,
+        linea,
         cantidad: Number(cantidad),
         descripcion_manual: descripcionManual || null,
       });
@@ -189,83 +188,67 @@ export function EditorRegistro({ abierto, registroId, onCerrar, onActualizado }:
                     className="btn-c"
                     style={{
                       ...opcion(sel),
-                      fontSize: '0.78rem',
+                      fontSize: '0.9rem',
                       padding: '0 0.2rem',
                     }}
                   >
-                    {s === 'ESCOBILLAS' ? 'ESCOBILLAS' : s === 'E' ? 'E (CLIPS)' : s}
+                    {s}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Columna y Fila */}
-          {mostrarColumnaFila && (
-            <>
-              <div>
-                {etiqueta('Columna')}
-                <div className="grid grid-cols-9 gap-1">
-                  {Array.from({ length: 9 }, (_, i: number) => i).map((c) => {
-                    const sel = columna === c;
-                    return (
-                      <button key={c} type="button" onClick={() => setColumna(c)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.85rem', height: '2.4rem' }}>
-                        {c}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                {etiqueta('Fila')}
-                <div className="grid grid-cols-7 gap-1">
-                  {Array.from({ length: 7 }, (_, i: number) => i + 1).map((f) => {
-                    const sel = fila === f;
-                    return (
-                      <button key={f} type="button" onClick={() => setFila(f)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.85rem', height: '2.4rem' }}>
-                        {f}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Casillero del sector E */}
-          {sector === 'E' && (
-            <div>
-              {etiqueta('Casillero (1-10)')}
-              <div className="grid grid-cols-5 gap-1">
-                {Array.from({ length: 10 }, (_, i: number) => i + 1).map((c) => {
-                  const sel = casillero === c;
-                  return (
-                    <button key={c} type="button" onClick={() => setCasillero(c)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.85rem', height: '2.4rem' }}>
-                      {c}
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Línea */}
+          <div>
+            {etiqueta('Línea')}
+            <div className="grid grid-cols-2 gap-2">
+              {([1, 2] as const).map((l) => {
+                const sel = linea === l;
+                return (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setLinea(l)}
+                    className="btn-c"
+                    style={{ ...opcion(sel), fontSize: '0.78rem', padding: '0 0.2rem' }}
+                  >
+                    LÍNEA {l} · {l === 1 ? 'ORIGINAL (IJ)' : 'ALTERNATIVA (AL)'}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
 
-          {/* Posición */}
-          {mostrarICD && (
-            <div>
-              {etiqueta('Posición')}
-              <div className="flex gap-2">
-                {(['I', 'C', 'D'] as const).map((p) => {
-                  const sel = posicion === p;
-                  return (
-                    <button key={p} type="button" onClick={() => setPosicion(sel ? null : p)} className="btn-c flex-1" style={opcion(sel)}>
-                      {p}
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Columna */}
+          <div>
+            {etiqueta('Columna (00-15)')}
+            <div className="grid grid-cols-8 gap-1">
+              {numeros.map((c) => {
+                const sel = columna === c;
+                return (
+                  <button key={c} type="button" onClick={() => setColumna(c)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.75rem', height: '2.3rem' }}>
+                    {dos(c)}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
+
+          {/* Fila */}
+          <div>
+            {etiqueta('Fila (00-15)')}
+            <div className="grid grid-cols-8 gap-1">
+              {numeros.map((f) => {
+                const sel = fila === f;
+                return (
+                  <button key={f} type="button" onClick={() => setFila(f)} className="btn-c" style={{ ...opcion(sel), fontSize: '0.75rem', height: '2.3rem' }}>
+                    {dos(f)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Cantidad */}
           <div>

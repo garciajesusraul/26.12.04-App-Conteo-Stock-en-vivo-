@@ -1,6 +1,6 @@
 import type { Registro } from './tipos';
 import { SUPABASE_URL } from './supabase';
-import { soloFecha, soloHora, ubicacionTexto } from './texto';
+import { soloFecha, soloHora, ubicacionTexto, industriaDeLinea } from './texto';
 import { listarMovimientos, resumenStock, type Movimiento, type FilaStock } from './retiros';
 import { supabase } from './supabase';
 
@@ -20,6 +20,8 @@ export interface FilaExcel {
   fila: number | null;
   casillero: number | null;
   posicion: string | null;
+  linea: number;
+  industria: string;
   ubicacion: string;
   sustitucion: string;
   cant_fotos: number;
@@ -57,11 +59,13 @@ async function hojaConteo(wb: any, registros: Registro[]) {
       cantidad_inicial: r.cantidad_inicial,
       sumado: totalSumado,
       detalle_sumas: detalle,
-      sector: r.sector === 'ESCOBILLAS' ? 'SECTOR ESCOBILLAS' : r.sector === 'E' ? 'SECTOR E (CLIPS)' : `SECTOR ${r.sector}`,
+      sector: r.sector === 'ESCOBILLAS' ? 'SECTOR ESCOBILLAS' : r.casillero !== null ? `SECTOR ${r.sector} (CLIPS)` : `SECTOR ${r.sector}`,
       columna: r.columna,
       fila: r.fila,
       casillero: r.casillero,
       posicion: r.posicion ?? '',
+      linea: r.linea ?? 1,
+      industria: industriaDeLinea(r.linea),
       ubicacion: ubicacionTexto(r),
       sustitucion: r.tiene_sustitucion ? 'SI' : 'NO',
       cant_fotos: (r.fotos ?? []).length,
@@ -76,7 +80,7 @@ async function hojaConteo(wb: any, registros: Registro[]) {
   const headersBase = [
     'FECHA', 'HORA', 'USUARIO', 'CODIGO', 'DESCRIPCION AUTOMATICA', 'DESCRIPCION MANUAL',
     'CANTIDAD', 'CANTIDAD INICIAL', 'SUMADO', 'DETALLE DE SUMAS', 'SECTOR', 'COLUMNA',
-    'FILA', 'CASILLERO', 'POSICION', 'UBICACION', 'SUSTITUCION',
+    'FILA', 'CASILLERO', 'POSICION', 'LINEA', 'INDUSTRIA', 'UBICACION', 'SUSTITUCION',
   ];
   const headersFotos = Array.from({ length: numFotos }, (_, i) => `FOTO ${i + 1}`);
   const headers1 = [...headersBase, 'CANT. FOTOS', ...headersFotos];
@@ -87,7 +91,7 @@ async function hojaConteo(wb: any, registros: Registro[]) {
   ws.getRow(1).alignment = { horizontal: 'center', vertical: 'center' };
   ws.getRow(1).height = 24;
 
-  const anchosBase = [12, 10, 14, 16, 22, 22, 10, 12, 8, 30, 14, 9, 8, 11, 10, 26, 12];
+  const anchosBase = [12, 10, 14, 16, 22, 22, 10, 12, 8, 30, 14, 9, 8, 11, 10, 7, 10, 14, 12];
   headers1.forEach((_, i) => {
     ws.getColumn(i + 1).width = i < anchosBase.length ? anchosBase[i] : i === anchosBase.length ? 11 : 13;
   });
@@ -99,7 +103,7 @@ async function hojaConteo(wb: any, registros: Registro[]) {
     const row = ws.addRow([
       f.fecha, f.hora, f.usuario, f.codigo, f.descripcion_auto, f.descripcion_manual,
       f.cantidad, f.cantidad_inicial, f.sumado, f.detalle_sumas, f.sector, f.columna ?? '',
-      f.fila ?? '', f.casillero ?? '', f.posicion ?? '', f.ubicacion, f.sustitucion,
+      f.fila ?? '', f.casillero ?? '', f.posicion ?? '', f.linea, f.industria, f.ubicacion, f.sustitucion,
       f.cant_fotos,
       ...Array.from({ length: numFotos }, () => ''),
     ]);

@@ -21,6 +21,7 @@ export interface PendienteConteo {
   fila: number | null;
   casillero: number | null;
   posicion: string | null;
+  linea: number;
   descripcion_auto: string | null;
   descripcion_manual: string | null;
   tiene_sustitucion: boolean;
@@ -131,6 +132,7 @@ export async function subirPendientes(): Promise<{ subidos: number; fallaron: nu
           fila: p.fila,
           casillero: p.casillero,
           posicion: p.posicion as any,
+          linea: p.linea ?? 1,
           descripcion_auto: p.descripcion_auto,
           descripcion_manual: p.descripcion_manual,
           tiene_sustitucion: p.tiene_sustitucion,

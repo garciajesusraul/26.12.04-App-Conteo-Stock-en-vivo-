@@ -9,11 +9,13 @@ export interface Registro {
   cantidad: number;
   cantidad_inicial: number;
   sumas: Array<{ cantidad: number; usuario: string; fecha: string }>;
-  sector: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS';
+  sector: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'ESCOBILLAS';
   columna: number | null;
   fila: number | null;
   casillero: number | null;
   posicion: 'I' | 'C' | 'D' | null;
+  /** 1 = repuesto original (industria IJ), 2 = repuesto alternativo (industria AL). */
+  linea: 1 | 2;
   tiene_sustitucion: boolean;
   creado_en: string;
   actualizado_en: string;
@@ -33,4 +35,4 @@ export interface Usuario {
   nombre: string;
 }
 
-export type Sector = 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS';
+export type Sector = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'ESCOBILLAS';

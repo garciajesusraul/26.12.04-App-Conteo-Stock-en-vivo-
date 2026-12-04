@@ -125,6 +125,7 @@ export interface Duplicado {
   fila: number | null;
   casillero: number | null;
   posicion: Registro['posicion'];
+  linea: number;
   usuario: string;
   creado_en: string;
   fotos: number;
@@ -146,6 +147,7 @@ export async function buscarDuplicado(codigo: string): Promise<Duplicado[]> {
     fila: d.fila ?? null,
     casillero: d.casillero ?? null,
     posicion: d.posicion ?? null,
+    linea: d.linea ?? 1,
     usuario: d.usuario,
     creado_en: d.creado_en,
     fotos: d.fotos ?? 0,
@@ -158,7 +160,7 @@ export async function buscarDuplicado(codigo: string): Promise<Duplicado[]> {
 
 /**
  * Busca si el MISMO artículo ya está cargado en el MISMO lugar
- * (mismo sector, columna, fila, casillero y posición).
+ * (mismo sector, columna, fila, casillero, posición y línea).
  * Sirve para avisar antes de guardar: contando, es el error más fácil de hacer.
  */
 export async function buscarMismoLugar(params: {
@@ -168,6 +170,7 @@ export async function buscarMismoLugar(params: {
   fila: number | null;
   casillero: number | null;
   posicion: string | null;
+  linea: number;
 }): Promise<Registro | null> {
   const key = (params.codigo ?? '')
     .normalize('NFD')
@@ -185,7 +188,8 @@ export async function buscarMismoLugar(params: {
     .select('*')
     .eq('codigo_key', key)
     .eq('es_vacio', false)
-    .eq('sector', params.sector);
+    .eq('sector', params.sector)
+    .eq('linea', params.linea);
 
   // Cada sector usa distintas cosas para la ubicación
   if (params.sector === 'E') {
@@ -215,6 +219,7 @@ export async function guardarConteo(params: {
   fila: number | null;
   casillero: number | null;
   posicion: Registro['posicion'];
+  linea: number;
   descripcion_auto: string | null;
   descripcion_manual: string | null;
   tiene_sustitucion: boolean;
@@ -233,6 +238,7 @@ export async function guardarConteo(params: {
     p_descripcion_manual: params.descripcion_manual,
     p_tiene_sustitucion: params.tiene_sustitucion,
     p_sumar_a: params.sumar_a,
+    p_linea: params.linea,
   });
   if (error) throw error;
   return data as GuardarConteoResult;

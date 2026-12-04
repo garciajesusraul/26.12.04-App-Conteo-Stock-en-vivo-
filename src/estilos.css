@@ -182,6 +182,7 @@ body {
 .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.grid-cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .grid-cols-9 { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 .grid-cols-10 { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .col-span-2 { grid-column: span 2 / span 2; }

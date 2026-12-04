@@ -12,7 +12,7 @@ import {
   guardarConteo,
 } from '../lib/api';
 import { subirFoto } from '../lib/fotos';
-import { claveCodigo } from '../lib/texto';
+import { claveCodigo, ubicacionTexto } from '../lib/texto';
 import { hayInternet, agregarPendiente, archivoABase64 } from '../lib/pendientes';
 import { guardarUsuario, cargarAjustes } from '../lib/ajustes';
 import { raulEstaAutorizado, autorizarRaul, claveCorrecta, CLAVE_RAUL_POR_DEFECTO } from '../lib/seguridad';
@@ -37,17 +37,25 @@ import {
 } from '../comp/Iconos';
 import type { Usuario } from '../lib/tipos';
 
-const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'; etiqueta: string }> = [
+const SECTORES: Array<{ valor: 'A' | 'B' | 'C' | 'D' | 'E' | 'F'; etiqueta: string }> = [
   { valor: 'A', etiqueta: 'Sector A' },
   { valor: 'B', etiqueta: 'Sector B' },
   { valor: 'C', etiqueta: 'Sector C' },
   { valor: 'D', etiqueta: 'Sector D' },
-  { valor: 'E', etiqueta: 'Sector E (Clips)' },
-  { valor: 'ESCOBILLAS', etiqueta: 'Sector Escobillas' },
+  { valor: 'E', etiqueta: 'Sector E' },
+  { valor: 'F', etiqueta: 'Sector F' },
 ];
+
+// Columnas y filas de la grilla nueva: 00 a 15
+const COLUMNAS = Array.from({ length: 16 }, (_, i: number) => i);
+const FILAS = Array.from({ length: 16 }, (_, i: number) => i);
+const dos = (n: number) => String(n).padStart(2, '0');
 
 // Ancho de la app en rem: al cambia el tamaño de la app (%), el ancho se achica o crece con todo lo demas
 const ANCHO_PANTALLA = '28.125rem';
+
+// Victoria y Victoria 2 son las que miran la pantalla en vivo: no cargan stock.
+const ES_SOLO_MIRAR = (nombre: string) => /^victoria\s*2?$/i.test((nombre ?? '').trim());
 
 export default function Carga({
   onAbrirOpciones,
@@ -83,11 +91,10 @@ export default function Carga({
   const [errorClaveRaul, setErrorClaveRaul] = useState(false);
 
   // ---------- Ubicación ----------
-  const [sector, setSector] = useState<'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS'>('A');
+  const [sector, setSector] = useState<'A' | 'B' | 'C' | 'D' | 'E' | 'F'>('A');
   const [columna, setColumna] = useState<number | null>(null);
   const [fila, setFila] = useState<number | null>(null);
-  const [casillero, setCasillero] = useState<number | null>(null);
-  const [posicion, setPosicion] = useState<'I' | 'C' | 'D' | null>(null);
+  const [linea, setLinea] = useState<1 | 2>(1);
 
   // ---------- Artículo ----------
   const [codigo, setCodigo] = useState('');
@@ -131,7 +138,8 @@ export default function Carga({
 
   useEffect(() => {
     (async () => {
-      const us = await listarUsuarios();
+      const todos = await listarUsuarios();
+      const us = todos.filter((u) => !ES_SOLO_MIRAR(u.nombre));
       setUsuarios(us);
       // Solo se elige el primero si NO hay un usuario guardado de antes
       const guardado = cargarAjustes().usuario;
@@ -179,19 +187,12 @@ export default function Carga({
   };
 
   const esVacio = claveCodigo(codigo) === '';
-  const mostrarColumnaFila = sector !== 'ESCOBILLAS' && sector !== 'E';
-  const mostrarICD = sector !== 'E';
 
   const obligatoriosFaltan: string[] = [];
   if (!usuario) obligatoriosFaltan.push('Usuario');
   if (!descripcionManual.trim()) obligatoriosFaltan.push('Descripción');
-  if (sector === 'E') {
-    if (fila === null) obligatoriosFaltan.push('Fila');
-    if (casillero === null) obligatoriosFaltan.push('Casillero');
-  } else if (sector !== 'ESCOBILLAS') {
-    if (columna === null) obligatoriosFaltan.push('Columna');
-    if (fila === null) obligatoriosFaltan.push('Fila');
-  }
+  if (columna === null) obligatoriosFaltan.push('Columna');
+  if (fila === null) obligatoriosFaltan.push('Fila');
 
   // ---------- Handlers ----------
   const esRaul = (nombre: string) =>
@@ -239,27 +240,18 @@ export default function Carga({
   };
 
   const onSectorCambio = (v: string) => {
-    const s = v as 'A' | 'B' | 'C' | 'D' | 'E' | 'ESCOBILLAS';
+    const s = v as 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
     setSector(s);
-    if (s === 'ESCOBILLAS' || s === 'E') {
-      setColumna(null);
-      setCasillero(null);
-      setFila(null);
-    } else {
-      setCasillero(null);
-    }
+    setColumna(null);
+    setFila(null);
   };
 
   const onFilaCambio = (v: string) => setFila(Number(v));
   const onColumnaCambio = (v: string) => setColumna(Number(v));
-  const onCasilleroCambio = (v: string) => setCasillero(Number(v));
-  const onPosicion = (p: 'I' | 'C' | 'D') => setPosicion(p === posicion ? null : p);
 
   const flechaFila = (delta: number) => {
-    if (sector === 'ESCOBILLAS') return;
-    const max = sector === 'E' ? 12 : 7;
-    const actual = fila ?? 1;
-    setFila(Math.min(Math.max(actual + delta, 1), max));
+    const actual = fila ?? 0;
+    setFila(Math.min(Math.max(actual + delta, 0), 15));
   };
 
   const onCodigoCambio = (v: string) => setCodigo(v.replace(/[^A-Za-zÑñ0-9 ]/g, '').toUpperCase());
@@ -367,10 +359,11 @@ useEffect(() => {
         const yaAca = await buscarMismoLugar({
           codigo,
           sector,
-          columna: mostrarColumnaFila ? columna : null,
-          fila: mostrarColumnaFila ? fila : null,
-          casillero: sector === 'E' ? casillero : null,
-          posicion: mostrarICD ? posicion : null,
+          columna,
+          fila,
+          casillero: null,
+          posicion: null,
+          linea,
         });
         if (yaAca) {
           setMismoLugar(yaAca);
@@ -389,6 +382,7 @@ useEffect(() => {
           fila: duplicados[0].fila,
           casillero: duplicados[0].casillero,
           posicion: duplicados[0].posicion,
+          linea: duplicados[0].linea,
           usuario: duplicados[0].usuario,
           creado_en: duplicados[0].creado_en,
           fotos: duplicados[0].fotos,
@@ -421,10 +415,11 @@ useEffect(() => {
           codigo,
           cantidad,
           sector,
-          columna: mostrarColumnaFila ? columna : null,
-          fila: mostrarColumnaFila ? fila : null,
-          casillero: sector === 'E' ? casillero : null,
-          posicion: mostrarICD ? posicion : null,
+          columna,
+          fila,
+          casillero: null,
+          posicion: null,
+          linea,
           descripcion_auto: descripcionAuto,
           descripcion_manual: descripcionManual || null,
           tiene_sustitucion: tieneSust,
@@ -448,10 +443,11 @@ useEffect(() => {
         codigo,
         cantidad,
         sector,
-        columna: mostrarColumnaFila ? columna : null,
-        fila: mostrarColumnaFila ? fila : null,
-        casillero: sector === 'E' ? casillero : null,
-        posicion: mostrarICD ? posicion : null,
+        columna,
+        fila,
+        casillero: null,
+        posicion: null,
+        linea,
         descripcion_auto: descripcionAuto,
         descripcion_manual: descripcionManual || null,
         tiene_sustitucion: tieneSust,
@@ -481,10 +477,11 @@ useEffect(() => {
           codigo,
           cantidad,
           sector,
-          columna: mostrarColumnaFila ? columna : null,
-          fila: mostrarColumnaFila ? fila : null,
-          casillero: sector === 'E' ? casillero : null,
-          posicion: mostrarICD ? posicion : null,
+          columna,
+          fila,
+          casillero: null,
+          posicion: null,
+          linea,
           descripcion_auto: descripcionAuto,
           descripcion_manual: descripcionManual || null,
           tiene_sustitucion: tieneSust,
@@ -516,10 +513,11 @@ useEffect(() => {
         codigo,
         cantidad,
         sector,
-        columna: mostrarColumnaFila ? columna : null,
-        fila: mostrarColumnaFila ? fila : null,
-        casillero: sector === 'E' ? casillero : null,
-        posicion: mostrarICD ? posicion : null,
+        columna,
+        fila,
+        casillero: null,
+        posicion: null,
+        linea,
         descripcion_auto: descripcionAuto,
         descripcion_manual: descripcionManual || null,
         tiene_sustitucion: tieneSust,
@@ -613,13 +611,7 @@ useEffect(() => {
   };
 
   // Texto de la ubicacion para el cartel de "ya cargado en el mismo lugar"
-  const textoMismoLugar = mismoLugar
-    ? mismoLugar.sector === 'E'
-      ? `Sector E, Fila ${mismoLugar.fila}, Casillero ${mismoLugar.casillero}`
-      : mismoLugar.sector === 'ESCOBILLAS'
-        ? 'Sector Escobillas'
-        : `Sector ${mismoLugar.sector}, Columna ${mismoLugar.columna}, Fila ${mismoLugar.fila}`
-    : '';
+  const textoMismoLugar = mismoLugar ? ubicacionTexto(mismoLugar) : '';
 
   return (
     <div
@@ -673,73 +665,43 @@ useEffect(() => {
                 onCambio={onSectorCambio}
               />
 
-              {sector === 'E' ? (
-                <Selector
-                  valor={String(casillero ?? '')}
-                  placeholder="Casillero"
-                  icono={<IconoColumna size={19} />}
-                  opciones={Array.from({ length: 10 }, (_, i: number) => ({ valor: String(i + 1), etiqueta: String(i + 1) }))}
-                  onCambio={onCasilleroCambio}
-                />
-              ) : sector !== 'ESCOBILLAS' ? (
-                <Selector
-                  valor={String(columna ?? '')}
-                  placeholder="Columna"
-                  icono={<IconoColumna size={19} />}
-                  opciones={Array.from({ length: 9 }, (_, i: number) => ({ valor: String(i), etiqueta: String(i) }))}
-                  onCambio={onColumnaCambio}
-                />
-              ) : null}
+              <Selector
+                valor={columna === null ? '' : String(columna)}
+                placeholder="Columna"
+                icono={<IconoColumna size={19} />}
+                opciones={COLUMNAS.map((c) => ({ valor: String(c), etiqueta: dos(c) }))}
+                onCambio={onColumnaCambio}
+              />
 
-              {sector !== 'ESCOBILLAS' && (
-                <div className="flex items-center gap-2">
-                  <Selector
-                    valor={String(fila ?? '')}
-                    placeholder="Fila"
-                    icono={<IconoFila size={19} />}
-                    opciones={
-                      sector === 'E'
-                        ? Array.from({ length: 12 }, (_, i: number) => ({ valor: String(i + 1), etiqueta: String(i + 1) }))
-                        : Array.from({ length: 7 }, (_, i: number) => ({ valor: String(i + 1), etiqueta: String(i + 1) }))
-                    }
-                    onCambio={onFilaCambio}
-                  />
-                  <div className="flex flex-col gap-1 flex-shrink-0">
-                    <button type="button" className="btn-c w-8 h-8 text-sm" onClick={() => flechaFila(-1)}>
-                      ▲
-                    </button>
-                    <button type="button" className="btn-c w-8 h-8 text-sm" onClick={() => flechaFila(1)}>
-                      ▼
-                    </button>
-                  </div>
+              <div className="flex items-center gap-2">
+                <Selector
+                  valor={fila === null ? '' : String(fila)}
+                  placeholder="Fila"
+                  icono={<IconoFila size={19} />}
+                  opciones={FILAS.map((f) => ({ valor: String(f), etiqueta: dos(f) }))}
+                  onCambio={onFilaCambio}
+                />
+                <div className="flex flex-col gap-1 flex-shrink-0">
+                  <button type="button" className="btn-c w-8 h-8 text-sm" onClick={() => flechaFila(-1)}>
+                    ▲
+                  </button>
+                  <button type="button" className="btn-c w-8 h-8 text-sm" onClick={() => flechaFila(1)}>
+                    ▼
+                  </button>
                 </div>
-              )}
+              </div>
 
-              {mostrarICD && (
-                <div className="flex gap-2">
-                  {(['I', 'C', 'D'] as const).map((p) => {
-                    const sel = posicion === p;
-                    return (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => onPosicion(p)}
-                        className="btn-c flex-1"
-                        style={{
-                          height: '2.9rem',
-                          fontSize: '1rem',
-                          fontWeight: sel ? 800 : 600,
-                          background: sel ? 'var(--rojo)' : 'var(--tarjeta-suave)',
-                          color: sel ? '#FFFFFF' : 'var(--texto)',
-                          borderColor: sel ? 'var(--rojo)' : 'var(--borde)',
-                        }}
-                      >
-                        {p}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {/* Línea: 1 = repuesto original (IJ), 2 = repuesto alternativo (AL) */}
+              <Selector
+                valor={String(linea)}
+                placeholder="Línea"
+                icono={<IconoSector size={19} />}
+                opciones={[
+                  { valor: '1', etiqueta: 'Línea 1 · Original (IJ)' },
+                  { valor: '2', etiqueta: 'Línea 2 · Alternativa (AL)' },
+                ]}
+                onCambio={(v) => setLinea(v === '2' ? 2 : 1)}
+              />
             </div>
 
             {/* Foto */}

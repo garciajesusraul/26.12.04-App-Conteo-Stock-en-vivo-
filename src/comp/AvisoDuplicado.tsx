@@ -1,4 +1,5 @@
 import { Modal } from './Modal';
+import { ubicacionTexto, industriaDeLinea } from '../lib/texto';
 
 export interface AvisoDuplicadoProps {
   abierto: boolean;
@@ -11,6 +12,7 @@ export interface AvisoDuplicadoProps {
     fila: number | null;
     casillero: number | null;
     posicion: string | null;
+    linea?: number;
     usuario: string;
     creado_en: string;
     fotos: number;
@@ -31,12 +33,7 @@ export function AvisoDuplicado({
 }: AvisoDuplicadoProps) {
   if (!abierto) return null;
 
-  const ubicacion =
-    duplicado.sector === 'ESCOBILLAS'
-      ? `SECTOR ESCOBILLAS · ${duplicado.posicion ?? '-'}`
-      : duplicado.sector === 'E'
-      ? `SECTOR E (CLIPS) · FILA ${duplicado.fila} · CASILLERO ${duplicado.casillero}`
-      : `SECTOR ${duplicado.sector} · COL ${duplicado.columna} · FILA ${duplicado.fila} · ${duplicado.posicion ?? '-'}`;
+  const ubicacion = ubicacionTexto(duplicado);
 
   const linea = (titulo: string, valor: string) => (
     <div className="flex items-center justify-between gap-3" style={{ padding: '0.35rem 0' }}>
@@ -69,6 +66,7 @@ export function AvisoDuplicado({
       {/* Datos del registro anterior */}
       <div className="flex flex-col" style={{ borderBottom: '1px solid var(--borde)', paddingBottom: '0.5rem' }}>
         {linea('Cantidad actual', String(duplicado.cantidad))}
+        {linea('Línea', `${duplicado.linea ?? 1} · ${industriaDeLinea(duplicado.linea)}`)}
         {linea('Ubicación', ubicacion)}
         {linea('Lo cargó', duplicado.usuario)}
         {linea('Fecha', duplicado.creado_en)}
