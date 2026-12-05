@@ -118,6 +118,11 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+05/12/2026 · RAUL26 — **Duplicados: dos colores en CARGA EN VIVO.** Si el mismo artículo está en más de un lugar:
+- Con suma (se usó SUMAR): filas **naranja** (`#F59E0B`, configurable en Configuración), texto oscuro y negrita.
+- Sin suma: filas **roja** (`#DC2626`) con texto **amarillo** (`#FDE047`) y negrita.
+El stock total por artículo se ve en cada renglón. Verificado con dos filas de `90915YZZM3` (`B-02-04` y `A-01-01`): sin suma quedaron `rgb(220,38,38)` / `rgb(253,224,71)` / peso 800; con una suma de prueba quedaron naranja y se revirtió.
+
 05/12/2026 · RAUL26 — **Resaltado del artículo que suma (todas sus ubicaciones).** Si un artículo recibe una suma, se resaltan **todas** las filas de ese mismo artículo (aunque estén en sectores/ubicaciones distintos), con el color elegido en Configuración (default naranja `#F59E0B`), texto oscuro `#111827` y negrita (`fontWeight 800`). Verificado con dos filas de `90915YZZM3` en `B-02-04` y `A-01-01`: ambas quedaron `rgb(245,158,11)` / negrita / texto oscuro; la suma de prueba se revertió (`sumas = []`).
 
 05/12/2026 · RAUL26 — **Configuración y mejoras de la pantalla EN VIVO.** Botón de engranaje arriba a la derecha con: espacio entre columnas, tamaño de letra, modo claro/oscuro, aviso con sonido cuando aparece una suma y color de las filas que tienen suma (default naranja `#F59E0B`). Todo se guarda en `localStorage` (`envivo_config`). Las filas de CARGA EN VIVO ahora van **de lo primero cargado a lo último** (antes al revés); las filas con suma se resaltan con el color elegido; la barra de desplazamiento de la lista es ancha (`.envivo-scroll` en `estilos.css`). Arriba, a la derecha: `ARTÍCULOS / REGLONES / A SIAC` (tildados).

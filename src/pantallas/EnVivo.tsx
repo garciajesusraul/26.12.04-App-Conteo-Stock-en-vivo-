@@ -226,6 +226,14 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
     () => new Set(registros.filter((r) => r.sumas.length > 0).map(keyArticulo)),
     [registros],
   );
+  const clavesRepetidas = useMemo(() => {
+    const conteo = new Map<string, number>();
+    for (const r of registros) {
+      const k = keyArticulo(r);
+      conteo.set(k, (conteo.get(k) ?? 0) + 1);
+    }
+    return new Set([...conteo.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [registros]);
   const cantidadArticulos = useMemo(() => new Set(registros.map(keyArticulo)).size, [registros]);
   const cargadosSiac = useMemo(() => registros.filter((r) => marcados.has(r.id)).length, [registros, marcados]);
   const sumasRecientes = useMemo(() => ultimasSumas(registros, 20), [registros]);
@@ -287,20 +295,24 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
     whiteSpace: 'nowrap',
     borderBottom: '2px solid var(--borde)',
   };
-  const td = (i: number, tachado = false, resaltado = false): CSSProperties => ({
+  type TipoFila = 'normal' | 'suma' | 'repetido';
+  const td = (i: number, tachado = false, tipo: TipoFila = 'normal'): CSSProperties => ({
     padding: `0.45rem ${config.espacio}rem`,
     fontSize: `${config.tamanoLetra}rem`,
     whiteSpace: 'nowrap',
-    background: resaltado
-      ? config.colorSuma
-      : tachado
-        ? 'var(--rojo-suave)'
-        : i % 2 === 0
-          ? 'var(--tarjeta)'
-          : 'var(--tarjeta-suave)',
+    background:
+      tipo === 'suma'
+        ? config.colorSuma
+        : tipo === 'repetido'
+          ? '#DC2626'
+          : tachado
+            ? 'var(--rojo-suave)'
+            : i % 2 === 0
+              ? 'var(--tarjeta)'
+              : 'var(--tarjeta-suave)',
     borderBottom: '1px solid var(--borde)',
-    color: resaltado ? '#111827' : undefined,
-    fontWeight: resaltado ? 800 : undefined,
+    color: tipo === 'suma' ? '#111827' : tipo === 'repetido' ? '#FDE047' : undefined,
+    fontWeight: tipo === 'normal' ? undefined : 800,
     ...(tachado ? { textDecoration: 'line-through', opacity: 0.6 } : {}),
   });
 
@@ -482,10 +494,12 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
                 <tbody>
                   {filasCarga.map((r, i) => {
                     const tachado = marcados.has(r.id);
-                    const resaltado = clavesConSuma.has(keyArticulo(r));
+                    const clave = keyArticulo(r);
+                    const conSuma = clavesConSuma.has(clave);
+                    const tipo: 'normal' | 'suma' | 'repetido' = conSuma ? 'suma' : clavesRepetidas.has(clave) ? 'repetido' : 'normal';
                     return (
                       <tr key={r.id}>
-                        <td style={{ ...td(i, tachado, resaltado), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
+                        <td style={{ ...td(i, tachado, tipo), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
                           <input
                             type="checkbox"
                             checked={tachado}
@@ -494,15 +508,21 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
                             style={{ width: '1.35rem', height: '1.35rem', cursor: 'pointer', accentColor: 'var(--rojo)' }}
                           />
                         </td>
-                        <td style={td(i, tachado, resaltado)}>{r.usuario}</td>
-                        <td style={td(i, tachado, resaltado)}>{r.linea ?? 1}</td>
-                        <td style={{ ...td(i, tachado, resaltado), fontWeight: 800 }}>{r.codigo}</td>
-                        <td style={td(i, tachado, resaltado)}>{industriaDe(r)}</td>
-                        <td style={td(i, tachado, resaltado)}>{descripcionDe(r)}</td>
-                        <td style={{ ...td(i, tachado, resaltado), fontWeight: 800, color: resaltado ? '#111827' : 'var(--rojo)' }}>
-                          {totales.get(keyArticulo(r)) ?? r.cantidad}
+                        <td style={td(i, tachado, tipo)}>{r.usuario}</td>
+                        <td style={td(i, tachado, tipo)}>{r.linea ?? 1}</td>
+                        <td style={{ ...td(i, tachado, tipo), fontWeight: 800 }}>{r.codigo}</td>
+                        <td style={td(i, tachado, tipo)}>{industriaDe(r)}</td>
+                        <td style={td(i, tachado, tipo)}>{descripcionDe(r)}</td>
+                        <td
+                          style={{
+                            ...td(i, tachado, tipo),
+                            fontWeight: 800,
+                            color: tipo === 'suma' ? '#111827' : tipo === 'repetido' ? '#FDE047' : 'var(--rojo)',
+                          }}
+                        >
+                          {totales.get(clave) ?? r.cantidad}
                         </td>
-                        <td style={td(i, tachado, resaltado)}>{ubicacionDe(r)}</td>
+                        <td style={td(i, tachado, tipo)}>{ubicacionDe(r)}</td>
                       </tr>
                     );
                   })}
