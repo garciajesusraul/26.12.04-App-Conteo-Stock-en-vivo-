@@ -28,8 +28,18 @@ interface Props {
   onCerrarSesion: () => void;
 }
 
-const COLUMNAS_CARGA = ['Usuario', 'Línea', 'Artículo', 'Industria', 'Descripción', 'Stock Total', 'Ubicación'];
+const COLUMNAS_CARGA = ['✓', 'Usuario', 'Línea', 'Artículo', 'Industria', 'Descripción', 'Stock Total', 'Ubicación'];
 const COLUMNAS_SUMADOS = ['Artículo', 'Descripción', 'Total sumado', 'Veces', 'Quiénes sumaron'];
+const LS_MARCADOS = 'envivo_chequeados';
+
+function leerMarcados(): Set<string> {
+  try {
+    const guardados = JSON.parse(localStorage.getItem(LS_MARCADOS) || '[]');
+    return new Set(Array.isArray(guardados) ? guardados.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
 
 export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   const [registros, setRegistros] = useState<RegistroEnVivo[]>([]);
@@ -43,6 +53,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   const [ahora, setAhora] = useState(() => new Date());
   const [enLinea, setEnLinea] = useState(() => navigator.onLine);
   const [ultimaSync, setUltimaSync] = useState('');
+  const [marcados, setMarcados] = useState<Set<string>>(() => leerMarcados());
 
   const cursorRef = useRef(new Date(Date.now() - 5000).toISOString());
   const registrosRef = useRef<RegistroEnVivo[]>([]);
@@ -51,6 +62,24 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   useEffect(() => {
     registrosRef.current = registros;
   }, [registros]);
+
+  // Los tildes se recuerdan en esta PC aunque se recargue la pantalla.
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_MARCADOS, JSON.stringify([...marcados]));
+    } catch {
+      // si el navegador no permite guardar, los tildes siguen funcionando en la sesión
+    }
+  }, [marcados]);
+
+  const alternarMarcado = (id: string) => {
+    setMarcados((antes) => {
+      const nuevo = new Set(antes);
+      if (nuevo.has(id)) nuevo.delete(id);
+      else nuevo.add(id);
+      return nuevo;
+    });
+  };
 
   const recargarTodo = useCallback(async () => {
     if (cargandoTodoRef.current) return;
@@ -165,12 +194,13 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
     whiteSpace: 'nowrap',
     borderBottom: '2px solid var(--borde)',
   };
-  const td = (i: number): CSSProperties => ({
+  const td = (i: number, tachado = false): CSSProperties => ({
     padding: '0.6rem 0.8rem',
     fontSize: '1rem',
     whiteSpace: 'nowrap',
-    background: i % 2 === 0 ? 'var(--tarjeta)' : 'var(--tarjeta-suave)',
+    background: tachado ? 'var(--rojo-suave)' : i % 2 === 0 ? 'var(--tarjeta)' : 'var(--tarjeta-suave)',
     borderBottom: '1px solid var(--borde)',
+    ...(tachado ? { textDecoration: 'line-through', opacity: 0.6 } : {}),
   });
 
   const descargarExcelSumados = async () => {
@@ -307,7 +337,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
                 onChange={(e) => setBuscar(e.target.value)}
               />
               <span className="texto-sec text-sm" style={{ fontWeight: 700 }}>
-                {filasCarga.length} renglones
+                {filasCarga.length} renglones · {marcados.size} tildados
               </span>
             </div>
 
@@ -323,17 +353,29 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filasCarga.map((r, i) => (
-                    <tr key={r.id}>
-                      <td style={td(i)}>{r.usuario}</td>
-                      <td style={td(i)}>{r.linea ?? 1}</td>
-                      <td style={{ ...td(i), fontWeight: 800 }}>{r.codigo}</td>
-                      <td style={td(i)}>{industriaDe(r)}</td>
-                      <td style={td(i)}>{descripcionDe(r)}</td>
-                      <td style={{ ...td(i), fontWeight: 800, color: 'var(--rojo)' }}>{totales.get(keyArticulo(r)) ?? r.cantidad}</td>
-                      <td style={td(i)}>{ubicacionDe(r)}</td>
-                    </tr>
-                  ))}
+                  {filasCarga.map((r, i) => {
+                    const tachado = marcados.has(r.id);
+                    return (
+                      <tr key={r.id}>
+                        <td style={{ ...td(i, tachado), width: '3.5rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
+                          <input
+                            type="checkbox"
+                            checked={tachado}
+                            onChange={() => alternarMarcado(r.id)}
+                            aria-label={`Marcar ${r.codigo} como cargado`}
+                            style={{ width: '1.35rem', height: '1.35rem', cursor: 'pointer', accentColor: 'var(--rojo)' }}
+                          />
+                        </td>
+                        <td style={td(i, tachado)}>{r.usuario}</td>
+                        <td style={td(i, tachado)}>{r.linea ?? 1}</td>
+                        <td style={{ ...td(i, tachado), fontWeight: 800 }}>{r.codigo}</td>
+                        <td style={td(i, tachado)}>{industriaDe(r)}</td>
+                        <td style={td(i, tachado)}>{descripcionDe(r)}</td>
+                        <td style={{ ...td(i, tachado), fontWeight: 800, color: 'var(--rojo)' }}>{totales.get(keyArticulo(r)) ?? r.cantidad}</td>
+                        <td style={td(i, tachado)}>{ubicacionDe(r)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {filasCarga.length === 0 && !cargando && (

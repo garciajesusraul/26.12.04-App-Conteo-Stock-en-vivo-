@@ -136,7 +136,7 @@ if (esSoloMirar) return <EnVivo usuario={usuarioActual} onCerrarSesion={...} />;
 - **No volver a importar `exceljs` como paquete.** Se carga por CDN (`window.ExcelJS`). Ya rompió el deploy una vez.
 - **La función `fn_guardar_conteo` hay que borrarla antes de recrearla** (si no quedan dos versiones y Supabase no sabe cuál usar). Ya está resuelto en `10-variante-schema.sql`.
 - **La base es compartida** con la app de hoy: no borrar datos ni columnas.
-- **El repo nuevo no tiene deploy todavía.** La variante se prueba con `npm run dev`. El Worker de Cloudflare de la app de hoy no se toca.
+- **Deploy (04/12/2026):** el Worker `app-conteo-stock` (misma URL de siempre) ya está conectado a **este repo**, rama `main`, build `npm run build`, deploy `npx wrangler deploy`. El repo viejo quedó como backup. La base de Supabase es la misma (`uwsrekhbcpccutipuwiz`).
 - Antes de cerrar cada tanda, actualizar `ESTADO.md`.
 
 ---

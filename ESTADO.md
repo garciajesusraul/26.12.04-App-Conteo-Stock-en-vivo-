@@ -118,6 +118,11 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+04/12/2026 · RAUL26 — **Columna de tildes en EN VIVO + deploy ligado a este repo.** En `EnVivo.tsx`, la tabla CARGA EN VIVO tiene una columna `✓` antes de Usuario: al tildar una fila, toda la fila queda tachada (los tildes se guardan en `localStorage` de esa PC y se recuerdan al recargar). Verificado en el navegador: tildar ZUNCHO tachó la fila y sobrevivió a un reload.
+
+- **Cloudflare:** el Worker `app-conteo-stock` (URL `https://app-conteo-stock.garciajesusraul.workers.dev`) ya NO está conectado al repo viejo: se desconectó `26.11.24-APP-CONTEO-STOCK` y se conectó **`26.12.04-App-Conteo-Stock-en-vivo-`**, rama `main`, build `npm run build`, deploy `npx wrangler deploy`, raíz `/`, mismo token. El repo viejo queda como backup. La base sigue siendo la misma de Supabase (`uwsrekhbcpccutipuwiz`) porque las claves no cambiaron.
+- **Ojo:** la app publicada era la versión vieja (tenía botones I/C/D). Con este push pasa a tener el desplegable **LÍNEA 1 (IJ) / LÍNEA 2 (AL)**, la grilla A–F / 00–15 y la pantalla de Victoria con sus tildes, todo en la misma URL.
+
 04/12/2026 · RAUL26 — **PC nueva + Fase 4 y 5 terminadas.** Clonado el repo en `F:\2026  OPENCODE\26.12.04    app conteo vivo` (commit `a8a62f3`, 17:40). Instalados Git 2.56.1 y Node.js LTS 26.14.0; `npm install` (80 paquetes, 0 vulnerabilidades) y `npm run build` OK.
 
 - **Hecho (Fase 4):** `src/lib/envivo.ts` (carga completa, cambios por `actualizado_en` cada 3 s, recompleta cada 60 s, cálculo de sumas y stock total) y `src/pantallas/EnVivo.tsx` (pantalla grande con pestañas **CARGA EN VIVO** y **ARTÍCULOS SUMADOS**, franja de últimas sumas, buscador, filtros por usuario/fecha, botón **BAJAR EXCEL** de los sumados filtrados, indicador EN VIVO y CERRAR SESIÓN).
