@@ -121,7 +121,7 @@ Rama `main`. Commits recientes:
 05/12/2026 · RAUL26 — **Duplicados: dos colores en CARGA EN VIVO + teclado nuevo.**
 - **Repetidos:** la primera aparición de un artículo queda normal; desde la segunda en adelante se pinta: **naranja** si el artículo tiene sumas (color configurable) y **rojo con texto amarillo** si todavía no sumó. Verificado con dos filas de `90915YZZM3`: la primera (`B-02-04`) normal y la segunda (`A-01-01`) roja/amarilla. La suma de prueba se revirtió. Se quitó la regla de pintar todas las ubicaciones del mismo artículo.
 - **Teclado alfanumérico:** la **Ñ** va a la derecha de la L (QWERTY de 3 filas en vez de 4).
-- **Teclado numérico:** 3 filas (`1-4`, `5-8`, `9` y `0` centrados), con teclas y números al doble de tamaño (`.tecla-q.num`: 4.2rem / 1.7rem). Si el mismo artículo está en más de un lugar:
+- **Teclado numérico:** 3 filas (`1-4`, `5-8`, `9` y `0` centrados), con teclas y números al doble de tamaño (`.tecla-q.num`: 4.2rem / 1.7rem). Se agregó la clase `.grid-cols-4` que faltaba, por eso los números aparecían de a uno por fila. Si el mismo artículo está en más de un lugar:
 - Con suma (se usó SUMAR): filas **naranja** (`#F59E0B`, configurable en Configuración), texto oscuro y negrita.
 - Sin suma: filas **roja** (`#DC2626`) con texto **amarillo** (`#FDE047`) y negrita.
 El stock total por artículo se ve en cada renglón. Verificado con dos filas de `90915YZZM3` (`B-02-04` y `A-01-01`): sin suma quedaron `rgb(220,38,38)` / `rgb(253,224,71)` / peso 800; con una suma de prueba quedaron naranja y se revirtió.
