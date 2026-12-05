@@ -226,14 +226,7 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
     () => new Set(registros.filter((r) => r.sumas.length > 0).map(keyArticulo)),
     [registros],
   );
-  const clavesRepetidas = useMemo(() => {
-    const conteo = new Map<string, number>();
-    for (const r of registros) {
-      const k = keyArticulo(r);
-      conteo.set(k, (conteo.get(k) ?? 0) + 1);
-    }
-    return new Set([...conteo.entries()].filter(([, n]) => n > 1).map(([k]) => k));
-  }, [registros]);
+  
   const cantidadArticulos = useMemo(() => new Set(registros.map(keyArticulo)).size, [registros]);
   const cargadosSiac = useMemo(() => registros.filter((r) => marcados.has(r.id)).length, [registros, marcados]);
   const sumasRecientes = useMemo(() => ultimasSumas(registros, 20), [registros]);
@@ -270,6 +263,18 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
         (r.descripcion_auto ?? '').toLowerCase().includes(texto),
     );
   }, [registros, buscar]);
+
+  // La primera vez que aparece un artículo queda normal; desde la segunda se marca,
+  // en naranja si el artículo tiene sumas y en rojo si todavía no sumó.
+  const tiposFila = useMemo(() => {
+    const vistas = new Set<string>();
+    return filasCarga.map((r) => {
+      const clave = keyArticulo(r);
+      const yaAparecia = vistas.has(clave);
+      vistas.add(clave);
+      return yaAparecia ? (clavesConSuma.has(clave) ? 'suma' : 'repetido') : 'normal';
+    });
+  }, [filasCarga, clavesConSuma]);
 
   const articulos = useMemo(
     () => calcularArticulosSumados(registros, { usuario: filtroUsuario, fecha: filtroFecha, ahora }),
@@ -495,8 +500,7 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
                   {filasCarga.map((r, i) => {
                     const tachado = marcados.has(r.id);
                     const clave = keyArticulo(r);
-                    const conSuma = clavesConSuma.has(clave);
-                    const tipo: 'normal' | 'suma' | 'repetido' = conSuma ? 'suma' : clavesRepetidas.has(clave) ? 'repetido' : 'normal';
+                    const tipo = tiposFila[i];
                     return (
                       <tr key={r.id}>
                         <td style={{ ...td(i, tachado, tipo), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>

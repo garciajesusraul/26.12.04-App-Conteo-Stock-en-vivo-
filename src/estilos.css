@@ -698,7 +698,7 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   transition: transform 0.06s ease, background 0.12s ease;
 }
 .tecla-q:active { transform: scale(0.94); background: var(--borde); }
-.tecla-q.num { background: var(--tarjeta-suave); color: var(--texto-medio); font-size: 0.95rem; }
+.tecla-q.num { background: var(--tarjeta-suave); color: var(--texto-medio); font-size: 1.7rem; height: 4.2rem; }
 .tecla-q.accion { background: var(--tarjeta-suave); font-size: 0.78rem; font-weight: 700; }
 .tecla-q.espacio { flex: 1; font-size: 0.95rem; color: var(--texto-medio); }
 .tecla-q.borrar { background: var(--tarjeta-suave); font-size: 1.15rem; }

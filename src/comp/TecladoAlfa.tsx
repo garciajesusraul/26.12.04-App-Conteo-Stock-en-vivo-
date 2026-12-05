@@ -83,13 +83,30 @@ export function TecladoAlfa({ valor, onCambio, onListo, abierto }: TecladoAlfaPr
 
         {/* ─── Teclas ─── */}
         <div className="flex-1 overflow-y-auto p-2">
-          {/* Números */}
-          <div className="grid grid-cols-10 gap-1 mb-1">
-            {NUMEROS.map((n) => (
+          {/* Números: 1-4, 5-9, 0 (más grandes) */}
+          <div className="grid grid-cols-4 gap-1 mb-2">
+            {NUMEROS.slice(0, 4).map((n) => (
               <button key={n} type="button" className="tecla-q num" onClick={() => agregar(n)}>
                 {n}
               </button>
             ))}
+          </div>
+          <div className="grid grid-cols-4 gap-1 mb-2">
+            {NUMEROS.slice(4, 8).map((n) => (
+              <button key={n} type="button" className="tecla-q num" onClick={() => agregar(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-4 gap-1 mb-2">
+            <span />
+            <button type="button" className="tecla-q num" onClick={() => agregar('9')}>
+              9
+            </button>
+            <button type="button" className="tecla-q num" onClick={() => agregar('0')}>
+              0
+            </button>
+            <span />
           </div>
 
           {/* qwerty */}
@@ -101,15 +118,13 @@ export function TecladoAlfa({ valor, onCambio, onListo, abierto }: TecladoAlfaPr
             ))}
           </div>
 
-          {/* asdf */}
+          {/* asdf + Ñ (todo en una fila) */}
           <div className="grid grid-cols-10 gap-1 mb-1">
-            <span />
             {FILA_A.map((l) => (
               <button key={l} type="button" className="tecla-q" onClick={() => agregar(l)}>
                 {l}
               </button>
             ))}
-            <span />
           </div>
 
           {/* zxcv */}
