@@ -185,9 +185,9 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   });
 
   const th: CSSProperties = {
-    padding: '0.65rem 0.8rem',
+    padding: '0.5rem 0.45rem',
     textAlign: 'left',
-    fontSize: '0.9rem',
+    fontSize: '1rem',
     fontWeight: 800,
     color: '#FFFFFF',
     background: 'var(--barra)',
@@ -195,8 +195,8 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
     borderBottom: '2px solid var(--borde)',
   };
   const td = (i: number, tachado = false): CSSProperties => ({
-    padding: '0.6rem 0.8rem',
-    fontSize: '1rem',
+    padding: '0.45rem 0.45rem',
+    fontSize: '1.1rem',
     whiteSpace: 'nowrap',
     background: tachado ? 'var(--rojo-suave)' : i % 2 === 0 ? 'var(--tarjeta)' : 'var(--tarjeta-suave)',
     borderBottom: '1px solid var(--borde)',
@@ -342,7 +342,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
             </div>
 
             <div className="tarjeta-c overflow-x-auto">
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1000px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '880px' }}>
                 <thead>
                   <tr>
                     {COLUMNAS_CARGA.map((c) => (
@@ -357,7 +357,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
                     const tachado = marcados.has(r.id);
                     return (
                       <tr key={r.id}>
-                        <td style={{ ...td(i, tachado), width: '3.5rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
+                        <td style={{ ...td(i, tachado), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
                           <input
                             type="checkbox"
                             checked={tachado}
@@ -421,7 +421,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
             </div>
 
             <div className="tarjeta-c overflow-x-auto">
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
                 <thead>
                   <tr>
                     {COLUMNAS_SUMADOS.map((c) => (
