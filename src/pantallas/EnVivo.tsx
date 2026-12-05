@@ -423,7 +423,7 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
               border: '1px solid var(--borde)',
             }}
           >
-            ARTÍCULOS: {cantidadArticulos} · REGLONES: {registros.length} · A SIAC: {cargadosSiac}
+            ARTÍCULOS: {cantidadArticulos} · A SIAC: {cargadosSiac}
           </span>
           <span className="texto-sec text-sm" style={{ whiteSpace: 'nowrap' }}>
             Actualizado: {ultimaSync || '—'} · cada 3 s
