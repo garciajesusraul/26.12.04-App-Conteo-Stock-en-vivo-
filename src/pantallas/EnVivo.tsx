@@ -221,6 +221,11 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
   }, []);
 
   const totales = useMemo(() => stockTotales(registros), [registros]);
+  // Artículos a los que se les sumó: se resaltan TODAS sus filas, estén donde estén.
+  const clavesConSuma = useMemo(
+    () => new Set(registros.filter((r) => r.sumas.length > 0).map(keyArticulo)),
+    [registros],
+  );
   const cantidadArticulos = useMemo(() => new Set(registros.map(keyArticulo)).size, [registros]);
   const cargadosSiac = useMemo(() => registros.filter((r) => marcados.has(r.id)).length, [registros, marcados]);
   const sumasRecientes = useMemo(() => ultimasSumas(registros, 20), [registros]);
@@ -295,6 +300,7 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
           : 'var(--tarjeta-suave)',
     borderBottom: '1px solid var(--borde)',
     color: resaltado ? '#111827' : undefined,
+    fontWeight: resaltado ? 800 : undefined,
     ...(tachado ? { textDecoration: 'line-through', opacity: 0.6 } : {}),
   });
 
@@ -476,7 +482,7 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
                 <tbody>
                   {filasCarga.map((r, i) => {
                     const tachado = marcados.has(r.id);
-                    const resaltado = r.sumas.length > 0;
+                    const resaltado = clavesConSuma.has(keyArticulo(r));
                     return (
                       <tr key={r.id}>
                         <td style={{ ...td(i, tachado, resaltado), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
@@ -639,7 +645,7 @@ export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props)
               onChange={(e) => cambiarConfig({ colorSuma: e.target.value })}
               style={{ width: '3rem', height: '2.6rem', border: 'none', background: 'transparent', cursor: 'pointer' }}
             />
-            <span style={{ fontWeight: 700 }}>Color de las filas con suma</span>
+            <span style={{ fontWeight: 700 }}>Color de las filas que suman</span>
           </label>
 
           <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3rem', fontWeight: 800 }} onClick={() => setConfigAbierta(false)}>
