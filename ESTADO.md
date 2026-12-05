@@ -118,6 +118,10 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+05/12/2026 · RAUL26 — **Configuración y mejoras de la pantalla EN VIVO.** Botón de engranaje arriba a la derecha con: espacio entre columnas, tamaño de letra, modo claro/oscuro, aviso con sonido cuando aparece una suma y color de las filas que tienen suma (default naranja `#F59E0B`). Todo se guarda en `localStorage` (`envivo_config`). Las filas de CARGA EN VIVO ahora van **de lo primero cargado a lo último** (antes al revés); las filas con suma se resaltan con el color elegido; la barra de desplazamiento de la lista es ancha (`.envivo-scroll` en `estilos.css`). Arriba, a la derecha: `ARTÍCULOS / REGLONES / A SIAC` (tildados).
+
+- **Verificado en local:** el modal abre y los cambios se aplican y sobreviven un reload (letra 1.1→1.4 rem, tema claro, color); se restauró la config por defecto. Orden ascendente confirmado contra `creado_en` de Supabase. Fila con suma probada vía PATCH temporal (`rgb(245,158,11)`) y revertida (`sumas = []`). El sonido se arma con Web Audio API y suena solo cuando aparece una suma nueva (la primera carga no suena).
+
 04/12/2026 · RAUL26 — **CARGA lista para el próximo artículo.** Después de GUARDAR (con internet, sin internet o al SUMAR a un duplicado) se limpian el código, la descripción manual/automática/alternativa, la cantidad (vuelve a 1) y las fotos, pero se mantiene la ubicación (sector/columna/fila) y la línea. El botón muestra un **OK** breve y vuelve al ícono. Verificado en local: guardado `PRUEBALIMPIEZA01` en `A-05-07` → quedó código/descripción vacíos, cantidad 1 y `A-05-07`; registro de prueba borrado de Supabase.
 
 04/12/2026 · RAUL26 — **Columna de tildes en EN VIVO + deploy ligado a este repo.** En `EnVivo.tsx`, la tabla CARGA EN VIVO tiene una columna `✓` antes de Usuario: al tildar una fila, toda la fila queda tachada (los tildes se guardan en `localStorage` de esa PC y se recuerdan al recargar). Verificado en el navegador: tildar ZUNCHO tachó la fila y sobrevivió a un reload.

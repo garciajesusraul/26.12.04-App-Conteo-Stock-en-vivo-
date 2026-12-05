@@ -18,19 +18,48 @@ import {
   ubicacionDe,
   type RegistroEnVivo,
 } from '../lib/envivo';
-import { IconoLupa } from '../comp/Iconos';
+import { IconoEngranaje, IconoLupa } from '../comp/Iconos';
+import { Modal } from '../comp/Modal';
 
 type Pestana = 'carga' | 'sumados';
 type FiltroFecha = 'hoy' | '7dias' | 'todo';
+type Tema = 'claro' | 'oscuro';
+
+interface ConfigEnVivo {
+  espacio: number;
+  tamanoLetra: number;
+  tema: Tema;
+  sonido: boolean;
+  colorSuma: string;
+}
 
 interface Props {
   usuario: string;
   onCerrarSesion: () => void;
+  onCambioTema: (tema: Tema) => void;
 }
 
 const COLUMNAS_CARGA = ['✓', 'Usuario', 'Línea', 'Artículo', 'Industria', 'Descripción', 'Stock Total', 'Ubicación'];
 const COLUMNAS_SUMADOS = ['Artículo', 'Descripción', 'Total sumado', 'Veces', 'Quiénes sumaron'];
 const LS_MARCADOS = 'envivo_chequeados';
+const LS_CONFIG = 'envivo_config';
+
+const CONFIG_INICIAL: ConfigEnVivo = {
+  espacio: 0.45,
+  tamanoLetra: 1.1,
+  tema: 'oscuro',
+  sonido: true,
+  colorSuma: '#F59E0B',
+};
+
+function leerConfig(): ConfigEnVivo {
+  try {
+    const guardada = JSON.parse(localStorage.getItem(LS_CONFIG) || '{}');
+    return { ...CONFIG_INICIAL, ...guardada };
+  } catch {
+    return CONFIG_INICIAL;
+  }
+}
 
 function leerMarcados(): Set<string> {
   try {
@@ -41,7 +70,7 @@ function leerMarcados(): Set<string> {
   }
 }
 
-export default function EnVivo({ usuario, onCerrarSesion }: Props) {
+export default function EnVivo({ usuario, onCerrarSesion, onCambioTema }: Props) {
   const [registros, setRegistros] = useState<RegistroEnVivo[]>([]);
   const [pestana, setPestana] = useState<Pestana>('carga');
   const [buscar, setBuscar] = useState('');
@@ -54,10 +83,14 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   const [enLinea, setEnLinea] = useState(() => navigator.onLine);
   const [ultimaSync, setUltimaSync] = useState('');
   const [marcados, setMarcados] = useState<Set<string>>(() => leerMarcados());
+  const [config, setConfig] = useState<ConfigEnVivo>(() => leerConfig());
+  const [configAbierta, setConfigAbierta] = useState(false);
 
   const cursorRef = useRef(new Date(Date.now() - 5000).toISOString());
   const registrosRef = useRef<RegistroEnVivo[]>([]);
   const cargandoTodoRef = useRef(false);
+  const audioRef = useRef<AudioContext | null>(null);
+  const sumasVistasRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     registrosRef.current = registros;
@@ -71,6 +104,40 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
       // si el navegador no permite guardar, los tildes siguen funcionando en la sesión
     }
   }, [marcados]);
+
+  // Configuración de esta PC (tamaño, espacio, tema, sonido y color de las filas con suma).
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_CONFIG, JSON.stringify(config));
+    } catch {
+      // si no se puede guardar, la configuración sigue sirviendo en la sesión
+    }
+    onCambioTema(config.tema);
+  }, [config, onCambioTema]);
+
+  const sonarAviso = useCallback(() => {
+    try {
+      const Ctx: any = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!Ctx) return;
+      const ctx: AudioContext = audioRef.current ?? new Ctx();
+      audioRef.current = ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const osc = ctx.createOscillator();
+      const vol = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1180, ctx.currentTime + 0.12);
+      vol.gain.setValueAtTime(0.0001, ctx.currentTime);
+      vol.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+      vol.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+      osc.connect(vol);
+      vol.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.38);
+    } catch {
+      // sin sonido: no interrumpe la pantalla
+    }
+  }, []);
 
   const alternarMarcado = (id: string) => {
     setMarcados((antes) => {
@@ -154,20 +221,41 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   }, []);
 
   const totales = useMemo(() => stockTotales(registros), [registros]);
+  const cantidadArticulos = useMemo(() => new Set(registros.map(keyArticulo)).size, [registros]);
+  const cargadosSiac = useMemo(() => registros.filter((r) => marcados.has(r.id)).length, [registros, marcados]);
   const sumasRecientes = useMemo(() => ultimasSumas(registros, 20), [registros]);
   const usuariosSuma = useMemo(() => usuariosQueSumaron(registros), [registros]);
+  const clavesSumas = useMemo(
+    () => registros.flatMap((r) => r.sumas.map((_, i) => `${r.id}-${i}`)),
+    [registros],
+  );
+
+  // Aviso con sonido cuando aparece una suma nueva (la primera carga no suena).
+  useEffect(() => {
+    const vistas = sumasVistasRef.current;
+    if (!vistas) {
+      sumasVistasRef.current = new Set(clavesSumas);
+      return;
+    }
+    const nuevas = clavesSumas.filter((k) => !vistas.has(k));
+    const actuales = new Set(clavesSumas);
+    for (const k of nuevas) vistas.add(k);
+    for (const k of [...vistas]) if (!actuales.has(k)) vistas.delete(k);
+    if (nuevas.length > 0 && config.sonido) sonarAviso();
+  }, [clavesSumas, config.sonido, sonarAviso]);
 
   const filasCarga = useMemo(() => {
+    // Los registros vienen del más nuevo al más viejo: se dan vuelta para
+    // mostrar primero lo que se cargó primero y abajo lo último.
+    const ordenadas = registros.slice(0, 200).reverse();
     const texto = buscar.trim().toLowerCase();
-    if (!texto) return registros.slice(0, 200);
-    return registros
-      .filter(
-        (r) =>
-          r.codigo.toLowerCase().includes(texto) ||
-          (r.descripcion_manual ?? '').toLowerCase().includes(texto) ||
-          (r.descripcion_auto ?? '').toLowerCase().includes(texto),
-      )
-      .slice(0, 200);
+    if (!texto) return ordenadas;
+    return ordenadas.filter(
+      (r) =>
+        r.codigo.toLowerCase().includes(texto) ||
+        (r.descripcion_manual ?? '').toLowerCase().includes(texto) ||
+        (r.descripcion_auto ?? '').toLowerCase().includes(texto),
+    );
   }, [registros, buscar]);
 
   const articulos = useMemo(
@@ -185,21 +273,28 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
   });
 
   const th: CSSProperties = {
-    padding: '0.5rem 0.45rem',
+    padding: `0.5rem ${config.espacio}rem`,
     textAlign: 'left',
-    fontSize: '1rem',
+    fontSize: `${config.tamanoLetra}rem`,
     fontWeight: 800,
     color: '#FFFFFF',
     background: 'var(--barra)',
     whiteSpace: 'nowrap',
     borderBottom: '2px solid var(--borde)',
   };
-  const td = (i: number, tachado = false): CSSProperties => ({
-    padding: '0.45rem 0.45rem',
-    fontSize: '1.1rem',
+  const td = (i: number, tachado = false, resaltado = false): CSSProperties => ({
+    padding: `0.45rem ${config.espacio}rem`,
+    fontSize: `${config.tamanoLetra}rem`,
     whiteSpace: 'nowrap',
-    background: tachado ? 'var(--rojo-suave)' : i % 2 === 0 ? 'var(--tarjeta)' : 'var(--tarjeta-suave)',
+    background: resaltado
+      ? config.colorSuma
+      : tachado
+        ? 'var(--rojo-suave)'
+        : i % 2 === 0
+          ? 'var(--tarjeta)'
+          : 'var(--tarjeta-suave)',
     borderBottom: '1px solid var(--borde)',
+    color: resaltado ? '#111827' : undefined,
     ...(tachado ? { textDecoration: 'line-through', opacity: 0.6 } : {}),
   });
 
@@ -228,6 +323,8 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
       setError('No se pudo generar el Excel: ' + (e?.message || 'error desconocido'));
     }
   };
+
+  const cambiarConfig = (cambios: Partial<ConfigEnVivo>) => setConfig((c) => ({ ...c, ...cambios }));
 
   const botonPestana = (id: Pestana, texto: string): CSSProperties => ({
     height: '3.2rem',
@@ -265,6 +362,16 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
           <button
             type="button"
             className="btn-c"
+            style={{ width: '2.7rem', height: '2.7rem', color: '#FFFFFF', background: 'transparent', borderColor: 'rgba(255,255,255,0.4)' }}
+            title="Configuración"
+            aria-label="Configuración de la pantalla en vivo"
+            onClick={() => setConfigAbierta(true)}
+          >
+            <IconoEngranaje size={20} />
+          </button>
+          <button
+            type="button"
+            className="btn-c"
             style={{ height: '2.7rem', padding: '0 0.9rem', fontSize: '0.9rem', color: '#FFFFFF', background: 'transparent', borderColor: 'rgba(255,255,255,0.4)' }}
             onClick={onCerrarSesion}
           >
@@ -281,7 +388,21 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
           <button type="button" className="btn-c" style={botonPestana('sumados', 'ARTÍCULOS SUMADOS')} onClick={() => setPestana('sumados')}>
             ARTÍCULOS SUMADOS
           </button>
-          <span className="texto-sec text-sm" style={{ marginLeft: 'auto' }}>
+          <span
+            className="text-sm"
+            style={{
+              marginLeft: 'auto',
+              fontWeight: 800,
+              whiteSpace: 'nowrap',
+              padding: '0.4rem 0.7rem',
+              borderRadius: '0.7rem',
+              background: 'var(--tarjeta)',
+              border: '1px solid var(--borde)',
+            }}
+          >
+            ARTÍCULOS: {cantidadArticulos} · REGLONES: {registros.length} · A SIAC: {cargadosSiac}
+          </span>
+          <span className="texto-sec text-sm" style={{ whiteSpace: 'nowrap' }}>
             Actualizado: {ultimaSync || '—'} · cada 3 s
           </span>
         </div>
@@ -341,7 +462,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
               </span>
             </div>
 
-            <div className="tarjeta-c overflow-x-auto">
+            <div className="tarjeta-c envivo-scroll">
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '880px' }}>
                 <thead>
                   <tr>
@@ -355,9 +476,10 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
                 <tbody>
                   {filasCarga.map((r, i) => {
                     const tachado = marcados.has(r.id);
+                    const resaltado = r.sumas.length > 0;
                     return (
                       <tr key={r.id}>
-                        <td style={{ ...td(i, tachado), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
+                        <td style={{ ...td(i, tachado, resaltado), width: '2.8rem', textAlign: 'center', textDecoration: 'none', opacity: 1 }}>
                           <input
                             type="checkbox"
                             checked={tachado}
@@ -366,13 +488,15 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
                             style={{ width: '1.35rem', height: '1.35rem', cursor: 'pointer', accentColor: 'var(--rojo)' }}
                           />
                         </td>
-                        <td style={td(i, tachado)}>{r.usuario}</td>
-                        <td style={td(i, tachado)}>{r.linea ?? 1}</td>
-                        <td style={{ ...td(i, tachado), fontWeight: 800 }}>{r.codigo}</td>
-                        <td style={td(i, tachado)}>{industriaDe(r)}</td>
-                        <td style={td(i, tachado)}>{descripcionDe(r)}</td>
-                        <td style={{ ...td(i, tachado), fontWeight: 800, color: 'var(--rojo)' }}>{totales.get(keyArticulo(r)) ?? r.cantidad}</td>
-                        <td style={td(i, tachado)}>{ubicacionDe(r)}</td>
+                        <td style={td(i, tachado, resaltado)}>{r.usuario}</td>
+                        <td style={td(i, tachado, resaltado)}>{r.linea ?? 1}</td>
+                        <td style={{ ...td(i, tachado, resaltado), fontWeight: 800 }}>{r.codigo}</td>
+                        <td style={td(i, tachado, resaltado)}>{industriaDe(r)}</td>
+                        <td style={td(i, tachado, resaltado)}>{descripcionDe(r)}</td>
+                        <td style={{ ...td(i, tachado, resaltado), fontWeight: 800, color: resaltado ? '#111827' : 'var(--rojo)' }}>
+                          {totales.get(keyArticulo(r)) ?? r.cantidad}
+                        </td>
+                        <td style={td(i, tachado, resaltado)}>{ubicacionDe(r)}</td>
                       </tr>
                     );
                   })}
@@ -420,7 +544,7 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
               </button>
             </div>
 
-            <div className="tarjeta-c overflow-x-auto">
+            <div className="tarjeta-c envivo-scroll">
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
                 <thead>
                   <tr>
@@ -452,6 +576,77 @@ export default function EnVivo({ usuario, onCerrarSesion }: Props) {
           </>
         )}
       </main>
+
+      <Modal abierto={configAbierta} titulo="Configuración del en vivo" onCerrar={() => setConfigAbierta(false)} ancho="30rem">
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1">
+            <span style={{ fontWeight: 700 }}>Espacio entre columnas ({config.espacio.toFixed(2)} rem)</span>
+            <input
+              type="range"
+              min={0.1}
+              max={1.2}
+              step={0.05}
+              value={config.espacio}
+              onChange={(e) => cambiarConfig({ espacio: Number(e.target.value) })}
+              style={{ width: '100%' }}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span style={{ fontWeight: 700 }}>Tamaño de la letra ({config.tamanoLetra.toFixed(2)} rem)</span>
+            <input
+              type="range"
+              min={0.9}
+              max={1.5}
+              step={0.05}
+              value={config.tamanoLetra}
+              onChange={(e) => cambiarConfig({ tamanoLetra: Number(e.target.value) })}
+              style={{ width: '100%' }}
+            />
+          </label>
+
+          <div>
+            <span style={{ fontWeight: 700 }}>Modo</span>
+            <div className="flex gap-2 mt-1">
+              {(['claro', 'oscuro'] as Tema[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`btn-c ${config.tema === t ? 'btn-rojo' : ''}`}
+                  style={{ flex: 1, height: '2.8rem', fontWeight: 800, textTransform: 'uppercase' }}
+                  onClick={() => cambiarConfig({ tema: t })}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={config.sonido}
+              onChange={(e) => cambiarConfig({ sonido: e.target.checked })}
+              style={{ width: '1.3rem', height: '1.3rem', cursor: 'pointer' }}
+            />
+            <span style={{ fontWeight: 700 }}>Avisar con sonido cuando suman</span>
+          </label>
+
+          <label className="flex items-center gap-3">
+            <input
+              type="color"
+              value={config.colorSuma}
+              onChange={(e) => cambiarConfig({ colorSuma: e.target.value })}
+              style={{ width: '3rem', height: '2.6rem', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            />
+            <span style={{ fontWeight: 700 }}>Color de las filas con suma</span>
+          </label>
+
+          <button type="button" className="btn-c btn-rojo w-full" style={{ height: '3rem', fontWeight: 800 }} onClick={() => setConfigAbierta(false)}>
+            LISTO
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

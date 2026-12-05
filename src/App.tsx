@@ -272,6 +272,7 @@ export default function App() {
             cerrarSesion();
             setBloqueado(true);
           }}
+          onCambioTema={setTema}
         />
       ) : pantalla === 'carga' ? (
         <Carga

@@ -339,6 +339,30 @@ textarea.campo-c { padding: 0.7rem 0.85rem; resize: none; }
   box-shadow: 0 3px 10px rgba(228, 0, 43, 0.35);
 }
 
+/* Barra de desplazamiento ancha en los listados de la pantalla en vivo */
+.envivo-scroll {
+  overflow: auto;
+  max-height: calc(100dvh - 16rem);
+  scrollbar-width: thick;
+  scrollbar-color: var(--rojo) var(--tarjeta-suave);
+}
+.envivo-scroll::-webkit-scrollbar {
+  width: 18px;
+  height: 12px;
+}
+.envivo-scroll::-webkit-scrollbar-track {
+  background: var(--tarjeta-suave);
+  border-radius: 9px;
+}
+.envivo-scroll::-webkit-scrollbar-thumb {
+  background: var(--rojo);
+  border-radius: 9px;
+  border: 3px solid var(--tarjeta-suave);
+}
+.envivo-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--rojo-hover);
+}
+
 /* Modo pantalla completa: se esconde la barra de arriba (la de abajo queda para poder salir) */
 .app-pantalla-completa .barra-top { display: none; }
 .app-pantalla-completa main { padding-top: 0.5rem; }
