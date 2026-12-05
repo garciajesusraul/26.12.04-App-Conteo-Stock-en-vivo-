@@ -118,6 +118,14 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+04/12/2026 · RAUL26 — **PC nueva + Fase 4 y 5 terminadas.** Clonado el repo en `F:\2026  OPENCODE\26.12.04    app conteo vivo` (commit `a8a62f3`, 17:40). Instalados Git 2.56.1 y Node.js LTS 26.14.0; `npm install` (80 paquetes, 0 vulnerabilidades) y `npm run build` OK.
+
+- **Hecho (Fase 4):** `src/lib/envivo.ts` (carga completa, cambios por `actualizado_en` cada 3 s, recompleta cada 60 s, cálculo de sumas y stock total) y `src/pantallas/EnVivo.tsx` (pantalla grande con pestañas **CARGA EN VIVO** y **ARTÍCULOS SUMADOS**, franja de últimas sumas, buscador, filtros por usuario/fecha, botón **BAJAR EXCEL** de los sumados filtrados, indicador EN VIVO y CERRAR SESIÓN).
+- **Hecho (Fase 5):** en `src/App.tsx`, Victoria y Victoria 2 entran directo a `EnVivo` y no ven el resto de la app; cerrar sesión vuelve al login.
+- **Verificado en local:** entrar como Victoria y como Victoria 2 con clave 2026 muestra la pantalla en vivo con 5 renglones reales, columnas Usuario / Línea / Artículo / Industria / Descripción / Stock Total / Ubicación, `B-03-07` y EN VIVO. CERRAR SESIÓN vuelve al login y el buscador filtra los renglones. El Excel de sumados se baja bien (probado sin sumas: 6,6 KB). La lógica de sumas se probó con datos de prueba en el navegador (sin tocar la base): stock total, últimas sumas ordenadas y filtros por usuario/fecha funcionan. **Regresión:** Marco entra a la app de siempre (VER) y no ve la pantalla nueva; CERRAR SESIÓN desde Opciones sigue pidiendo usuario y clave.
+- **Base verificada (04/12):** el usuario corrió **`10b-arreglo-sector.sql`** en Supabase. Prueba con `fn_guardar_conteo`: `F-15-15` con línea 2 → `200 OK linea=2 sector=F`; sin línea (app vieja) → `200 OK linea=1 sector=F`. Los dos registros de prueba se borraron (consulta posterior devolvió `[]`).
+- **Sigue pendiente:** probar el aviso `⚡ ... sumó ...` con una suma real desde el celular; probar la carga nueva desde el celular; y decidir el deploy (todavía no hay Worker para esta variante).
+
 04/12/2026 · RAUL26 — **VARIANTE "EN VIVO" (esta carpeta).** Esta carpeta es la copia para la versión nueva, con su propio repo (`26.12.04-App-Conteo-Stock-en-vivo-`). La app de siempre sigue en su carpeta y no se toca.
 
 - **Plan:** `PLAN-VARIANTE.md` (las 5 fases).

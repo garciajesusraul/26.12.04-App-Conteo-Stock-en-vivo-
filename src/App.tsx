@@ -6,9 +6,10 @@ import { hayInternet, cuantosPendientes, subirPendientes } from './lib/pendiente
 import Carga from './pantallas/Carga';
 import Ver from './pantallas/Ver';
 import Retiros from './pantallas/Retiros';
+import EnVivo from './pantallas/EnVivo';
 import { PanelOpciones } from './comp/PanelOpciones';
 import { PantallaBloqueo } from './comp/PantallaBloqueo';
-import { estaDesbloqueado } from './lib/seguridad';
+import { cerrarSesion, estaDesbloqueado } from './lib/seguridad';
 import { IconoExcel, IconoWhatsapp } from './comp/Iconos';
 
 type Pantalla = 'carga' | 'ver' | 'retiros' | 'ingresos' | 'egresos';
@@ -100,6 +101,8 @@ export default function App() {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const esRaul = SIN_TILDES(usuarioActual) === 'raul';
+  // Victoria y Victoria 2 solo ven la pantalla grande en vivo (Fase 4 y 5).
+  const esSoloMirar = /^victoria\s*2?$/.test(SIN_TILDES(usuarioActual));
   // En MODO TOTAL, Ra�l ve todas las pantallas aunque todav�a no llegue la fecha.
   const todoAbierto = modoTotal && esRaul;
 
@@ -262,7 +265,15 @@ export default function App() {
 
   return (
     <div className="app min-h-100dvh">
-      {pantalla === 'carga' ? (
+      {esSoloMirar ? (
+        <EnVivo
+          usuario={usuarioActual}
+          onCerrarSesion={() => {
+            cerrarSesion();
+            setBloqueado(true);
+          }}
+        />
+      ) : pantalla === 'carga' ? (
         <Carga
           onAbrirOpciones={(u) => {
             cambiarUsuario(u);
@@ -299,7 +310,7 @@ export default function App() {
       )}
 
       {/* ─── Barra de pantallas (solo en modo RETIROS) ─── */}
-      {(modoRetiros || todoAbierto) && pestanas.length > 1 && (
+      {!esSoloMirar && (modoRetiros || todoAbierto) && pestanas.length > 1 && (
         <div className="barra-bottom" style={{ justifyContent: 'center' }}>
           {pestanas.map((p) => (
             <button

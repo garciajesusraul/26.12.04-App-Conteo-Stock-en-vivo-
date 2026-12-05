@@ -1,7 +1,8 @@
 # SEGUIR ACÁ — Variante "en vivo"
 
 Última actualización: 04/12/2026 · RAUL26
-Carpeta: `C:\Users\Usuario\Desktop\GENERAL\Opencode\26.12.04 App Conteo Stock (en vivo)`
+Carpeta original: `C:\Users\Usuario\Desktop\GENERAL\Opencode\26.12.04 App Conteo Stock (en vivo)`
+Carpeta en la PC nueva: `F:\2026  OPENCODE\26.12.04    app conteo vivo` (clon de `a8a62f3`, con Fases 4 y 5 ya hechas)
 Repo: `https://github.com/garciajesusraul/26.12.04-App-Conteo-Stock-en-vivo-.git`
 Base: la misma de siempre (`uwsrekhbcpccutipuwiz`).
 
@@ -13,12 +14,12 @@ Base: la misma de siempre (`uwsrekhbcpccutipuwiz`).
 |---|---|
 | 0. Arreglo de la contraseña (app de hoy) | ✅ Hecho y publicado |
 | 1. Clon + repo nuevo | ✅ Hecho |
-| 2. Base: columna `linea`, grilla A–F / 0–15, usuarios Victoria | ⚠️ **Falta correr `10b-arreglo-sector.sql`** |
+| 2. Base: columna `linea`, grilla A–F / 0–15, usuarios Victoria | ✅ `10b-arreglo-sector.sql` corrido y verificado (`F-15-15` línea 2 → 200) |
 | 3. Pantalla de carga: LÍNEA 1/2, sectores A–F, 00–15 | ✅ Hecho (sin probar todavía) |
-| 4. Pantalla grande de PC (CARGA EN VIVO + ARTÍCULOS SUMADOS) | ❌ Falta |
-| 5. Que Victoria y Victoria 2 entren directo a esa pantalla | ❌ Falta |
+| 4. Pantalla grande de PC (CARGA EN VIVO + ARTÍCULOS SUMADOS) | ✅ Hecho en la PC nueva (`src/lib/envivo.ts` + `src/pantallas/EnVivo.tsx`) |
+| 5. Que Victoria y Victoria 2 entren directo a esa pantalla | ✅ Hecho en `src/App.tsx` |
 
-**Ojo:** el `10-variante-schema.sql` ya se corrió (dio `columna_linea = 1` y `usuarios_victoria = 2`). Pero la tabla tenía **otro candado viejo** (`registros_sector_check`) que no deja entrar al sector F. Por eso el guardado con sector F dio error `23514`. El arreglo está en `10b-arreglo-sector.sql` y **todavía no se corrió**.
+**Base:** `10-variante-schema.sql` corrió (`columna_linea = 1`, `usuarios_victoria = 2`) y `10b-arreglo-sector.sql` ya se corrió: el guardado en `F-15-15` con línea 2 da `200 OK` y sin línea da `200 OK linea=1`. Los registros de prueba se borraron.
 
 ---
 
