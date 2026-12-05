@@ -118,6 +118,8 @@ Rama `main`. Commits recientes:
 
 ## Última actualización
 
+04/12/2026 · RAUL26 — **CARGA lista para el próximo artículo.** Después de GUARDAR (con internet, sin internet o al SUMAR a un duplicado) se limpian el código, la descripción manual/automática/alternativa, la cantidad (vuelve a 1) y las fotos, pero se mantiene la ubicación (sector/columna/fila) y la línea. El botón muestra un **OK** breve y vuelve al ícono. Verificado en local: guardado `PRUEBALIMPIEZA01` en `A-05-07` → quedó código/descripción vacíos, cantidad 1 y `A-05-07`; registro de prueba borrado de Supabase.
+
 04/12/2026 · RAUL26 — **Columna de tildes en EN VIVO + deploy ligado a este repo.** En `EnVivo.tsx`, la tabla CARGA EN VIVO tiene una columna `✓` antes de Usuario: al tildar una fila, toda la fila queda tachada (los tildes se guardan en `localStorage` de esa PC y se recuerdan al recargar). Verificado en el navegador: tildar ZUNCHO tachó la fila y sobrevivió a un reload.
 
 - **Cloudflare:** el Worker `app-conteo-stock` (URL `https://app-conteo-stock.garciajesusraul.workers.dev`) ya NO está conectado al repo viejo: se desconectó `26.11.24-APP-CONTEO-STOCK` y se conectó **`26.12.04-App-Conteo-Stock-en-vivo-`**, rama `main`, build `npm run build`, deploy `npx wrangler deploy`, raíz `/`, mismo token. El repo viejo queda como backup. La base sigue siendo la misma de Supabase (`uwsrekhbcpccutipuwiz`) porque las claves no cambiaron.

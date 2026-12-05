@@ -127,6 +127,8 @@ export default function Carga({
 
   // ---------- Botón GUARDAR ----------
   const [guardarEstado, setGuardarEstado] = useState<'normal' | 'guardando' | 'guardado'>('normal');
+  // Confirmación breve después de guardar: los campos ya quedan limpios para la próxima carga.
+  const [guardadoFlash, setGuardadoFlash] = useState(false);
 
   // ---------- Preguntar antes de ir a VER/SIG ----------
   const [preguntaPara, setPreguntaPara] = useState<'ver' | 'sig' | null>(null);
@@ -159,6 +161,13 @@ export default function Carga({
     document.addEventListener('fullscreenchange', alCambiar);
     return () => document.removeEventListener('fullscreenchange', alCambiar);
   }, []);
+
+  // El cartel "OK" se muestra un momento y después vuelve al ícono de guardar.
+  useEffect(() => {
+    if (!guardadoFlash) return;
+    const t = setTimeout(() => setGuardadoFlash(false), 1500);
+    return () => clearTimeout(t);
+  }, [guardadoFlash]);
 
   const alternarPantallaCompleta = async () => {
     if (pantallaCompleta) {
@@ -347,7 +356,7 @@ useEffect(() => {
 
   // ---------- GUARDAR ----------
   const manejarGuardar = async (desdePregunta = false, ignorarMismoLugar = false): Promise<boolean> => {
-    if (guardarEstado === 'guardado') return true;
+    if (guardarEstado === 'guardado' || guardadoFlash) return true;
     if (obligatoriosFaltan.length > 0) {
       alert('Faltan datos: ' + obligatoriosFaltan.join(', '));
       return false;
@@ -432,6 +441,7 @@ useEffect(() => {
           return false;
         }
         setGuardarEstado('guardado');
+        setGuardadoFlash(true);
         setFotosPendientes([]);
         limpiarParaNuevo();
         avisarPendientes();
@@ -459,7 +469,9 @@ useEffect(() => {
         setFotosRutas((prev) => [...prev, path]);
       }
       setGuardarEstado('guardado');
+      setGuardadoFlash(true);
       setFotosPendientes([]);
+      limpiarParaNuevo();
       return true;
     } catch {
       // Se cortó el internet en el medio: se guarda en el celular y se sube después
@@ -490,6 +502,7 @@ useEffect(() => {
         });
         if (entro) {
           setGuardarEstado('guardado');
+          setGuardadoFlash(true);
           setFotosPendientes([]);
           limpiarParaNuevo();
           avisarPendientes();
@@ -527,7 +540,9 @@ useEffect(() => {
         await subirFoto(resultado.id, archivo.file, 0);
       }
       setGuardarEstado('guardado');
+      setGuardadoFlash(true);
       setFotosPendientes([]);
+      limpiarParaNuevo();
       // Si venía del cartel de "¿guardar?", se sigue con lo que se había pedido
       if (preguntaPendiente) {
         setPreguntaPendiente(false);
@@ -1039,13 +1054,13 @@ useEffect(() => {
             type="button"
             onClick={() => void manejarGuardar()}
             disabled={guardarEstado === 'guardando'}
-            className={guardarEstado === 'guardado' ? 'btn-c' : 'btn-c btn-rojo'}
+            className={guardadoFlash ? 'btn-c' : 'btn-c btn-rojo'}
             style={{ width: '3.4rem', height: '3.4rem' }}
             title="Guardar"
           >
             {guardarEstado === 'guardando' ? (
               <span style={{ fontSize: '0.6rem', fontWeight: 800 }}>…</span>
-            ) : guardarEstado === 'guardado' ? (
+            ) : guardadoFlash ? (
               <span style={{ color: 'var(--exito, #2E7D32)', fontWeight: 800, fontSize: '0.6rem' }}>OK</span>
             ) : (
               <IconoGuardar size={22} />
